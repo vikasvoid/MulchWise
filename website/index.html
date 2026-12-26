@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MulchWise: plastic mulch and soil health</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10231c;--panel:#19342a;--ink:#eef6df;--leaf:#a6e05a;--water:#63c7e8;--film:#ff8f6b}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 'Bricolage Grotesque',system-ui,sans-serif}
+header{position:relative;height:100vh;min-height:620px;overflow:hidden}
+#scene{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.hero{position:relative;padding:8vh 6vw;pointer-events:none}
+h1{font-size:clamp(46px,9vw,120px);line-height:.95;font-weight:800}
+h2{font-size:clamp(30px,5vw,52px);line-height:1.1;margin-bottom:20px}
+.team{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.team span{background:var(--ink);color:var(--bg);padding:6px 16px;border-radius:30px;font-weight:800;animation:drop 1.1s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i)*.55s + .5s)}
+@keyframes drop{from{transform:translateY(-100vh) rotate(-25deg)}}
+nav{position:sticky;top:0;z-index:5;background:var(--panel);padding:12px 6vw;display:flex;gap:22px;overflow-x:auto;white-space:nowrap}
+a{color:var(--leaf);text-decoration:none}
+section{padding:70px 6vw;max-width:1100px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.box{background:var(--panel);padding:22px;border-radius:18px}
+label{display:block;margin:10px 0 2px}input[type=range]{width:100%;accent-color:var(--leaf)}
+select,input[type=file]{font:inherit;color:inherit;background:var(--bg);padding:8px;border-radius:8px;max-width:100%}
+.bar{margin:12px 0}.bar i{display:block;height:16px;border-radius:9px;background:var(--leaf);transition:width .5s}
+canvas.chart{width:100%;height:260px}
+@media(prefers-reduced-motion:reduce){.team span{animation:none}}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1;cursor:auto}
+header{overflow:hidden}
+section{max-width:620px;margin:0 0 45vh 4vw;padding:34px;background:#0d211acc;backdrop-filter:blur(12px);border:1px solid #a6e05a44;border-radius:28px;box-shadow:0 30px 80px #0008}
+h1{text-shadow:0 0 40px #a6e05a88}nav{background:#0d211ad9}
+@media(max-width:800px){section{margin:0 3vw 45vh;padding:22px}}
+</style></head><body>
+<canvas id="scene" aria-label="3D field with growing plants. Scroll to grow the plant."></canvas><header>
+<div class="hero"><h1>MulchWise</h1><p>Software that shows what plastic mulching does to soil, and what to use instead.</p>
+<div class="team" id="team"></div></div></header>
+<nav><a href="#problem">Problem</a><a href="#role">Our software role</a><a href="#index">Soil Health Index</a><a href="#residue">Residue forecast</a><a href="#advisor">Advisor</a><a href="#stack">Tech and references</a></nav>
+
+<section id="problem"><h2>Higher yield today, plastic in the soil tomorrow</h2>
+<div class="grid"><div class="box">Plastic mulch saves water, blocks weeds and warms the soil.</div>
+<div class="box">The thin film is hard to remove fully. Leftover pieces break into microplastics and build up each season.</div>
+<div class="box">Farmers and planners have no simple data tool to compare mulch options by soil impact. MulchWise is that tool.</div></div></section>
+
+<section id="role"><h2>What we do as software engineers</h2>
+<p>We do no soil lab work. Soil scientists measure; we turn their published measurements into a decision tool.</p><br>
+<div class="grid">
+<div class="box"><b>1. Build the dataset</b><br>Collect values from published studies into CSV, with the source of each.</div>
+<div class="box"><b>2. Code the model</b><br>Normalise the indicators and compute a weighted Soil Health Index.</div>
+<div class="box"><b>3. Simulate</b><br>Forecast plastic residue over years from film thickness and retrieval.</div>
+<div class="box"><b>4. Deliver and test</b><br>Web dashboard, recommendation rules and a weight sensitivity test.</div></div></section>
+
+<section id="index"><h2>Soil Health Index</h2>
+<p><b>Demo values are illustrative, not measurements.</b> Load a CSV of cited values with the same columns to replace them.</p>
+<div class="grid"><div class="box">
+<label>Physical weight<input type="range" id="wp" min="1" max="100" value="34"></label>
+<label>Chemical weight<input type="range" id="wc" min="1" max="100" value="33"></label>
+<label>Biological weight<input type="range" id="wb" min="1" max="100" value="33"></label>
+<label>Load CSV<br><input type="file" id="file" accept=".csv"></label></div>
+<div class="box" id="bars"></div></div><p id="src"></p></section>
+
+<section id="residue"><h2>Residue forecast</h2>
+<div class="grid"><div class="box">
+<label>Film thickness: <b id="tv"></b> µm<input type="range" id="th" min="8" max="50" value="25"></label>
+<label>Film left behind: <b id="lv"></b>%<input type="range" id="left" min="0" max="60" value="20"></label>
+<label>Seasons: <b id="nv"></b><input type="range" id="n" min="1" max="30" value="15"></label>
+<p id="res"></p></div><div class="box"><canvas class="chart" id="chart"></canvas></div></div>
+<p>Model: film per hectare = thickness × 0.92 g/cm³ × 70% field cover. Residue adds up each season; breakdown of LDPE is assumed negligible.</p></section>
+
+<section id="advisor"><h2>Mulch advisor</h2><div class="box">
+<label>Water supply <select id="water"><option value="ok">Adequate</option><option value="low">Scarce</option></select></label>
+<label>Can you remove film after harvest? <select id="rem"><option value="y">Yes</option><option value="n">No</option></select></label>
+<label>Crop residue available? <select id="straw"><option value="y">Yes</option><option value="n">No</option></select></label>
+<h3 id="advice" style="color:var(--leaf);margin-top:16px"></h3></div></section>
+
+<section id="stack"><h2>Tech used</h2><p>HTML, CSS, JavaScript, our own WebGL 3D renderer with custom shaders, Python with pandas, a REST API, SQLite, unit tests.</p><p><b>Flow:</b> CSV, then SQLite, then scoring engine, then API, then dashboard.</p><br>
+<h2>References</h2><p>Steinmetz et al. (2016), Sci. Total Environ. 550.<br>Liu, He and Yan (2014), Environ. Res. Lett. 9.<br>Huang et al. (2020), Environ. Pollution 260.<br>FAO (2021), Assessment of agricultural plastics and their sustainability.</p><br><p>Guide: Dr. Arunakumari B N, Dept. of CSE, BMSIT&amp;M</p></section>
+
+<script src="scene.js"></script><script>
+const $=id=>document.getElementById(id);
+['Srujan V Gowda · 1TD24CS290','Vikas R · 1TD24CS336','Shetty Ritesh Santhosh · 1BY24CS266','Shashidhar · 1TD24CS262'].forEach((t,i)=>$('team').insertAdjacentHTML('beforeend',`<span style="--i:${i}">${t.replace(' ·',',')}</span>`));
+
+// Soil Health Index (same rules as engine/shi.py)
+const R={bulk_density:['p','less',1.1,1.7],porosity:['p','more',35,60],organic_carbon:['c','more',.2,1],ph:['c','opt',6.75,1.75],microbial_biomass:['b','more',100,450],earthworms:['b','more',0,18]};
+let csv=`scenario,bulk_density,porosity,organic_carbon,ph,microbial_biomass,earthworms
+No mulch,1.38,47,0.60,6.9,250,9
+LDPE film,1.45,43,0.52,6.3,230,5
+Biodegradable film,1.37,48,0.62,6.7,280,8
+Straw mulch,1.29,52,0.78,6.8,340,14`;
+const norm=(v,[,r,a,b])=>Math.max(0,Math.min(1,r=='opt'?1-Math.abs(v-a)/b:r=='less'?(b-v)/(b-a):(v-a)/(b-a)));
+function index(){const [head,...rows]=csv.trim().split(/\r?\n/).map(l=>l.split(','));const w={p:+$('wp').value,c:+$('wc').value,b:+$('wb').value};
+const out=rows.map(r=>{let s=0;for(const q in w){const ks=Object.keys(R).filter(k=>R[k][0]==q);s+=w[q]*ks.reduce((a,k)=>a+norm(+r[head.indexOf(k)],R[k]),0)/ks.length}return[r[0],100*s/(w.p+w.c+w.b)]}).sort((a,b)=>b[1]-a[1]);
+$('bars').replaceChildren(...out.map(([n,s])=>{const d=document.createElement('div');d.className='bar';d.textContent=`${n}: ${s.toFixed(1)} (${s<40?'Poor':s<70?'Moderate':'Good'})`;const i=document.createElement('i');i.style.width=s+'%';d.append(i);return d}))}
+// use the API when served by engine/server.py, else keep the in-browser result
+async function api(){if(!location.protocol.startsWith('http')||$('file').value)return;try{const r=await fetch(`/api/scores?phys=${$('wp').value}&chem=${$('wc').value}&bio=${$('wb').value}`);if(!r.ok)return;const d=await r.json();
+$('bars').querySelectorAll('.bar').forEach((b,i)=>{b.firstChild.textContent=`${d[i].scenario}: ${d[i].shi.toFixed(1)} (${d[i].shi<40?'Poor':d[i].shi<70?'Moderate':'Good'})`;b.lastChild.style.width=d[i].shi+'%'});$('src').textContent='Scores served by the Python API from SQLite.'}catch(e){}}
+['wp','wc','wb'].forEach(i=>$(i).oninput=()=>{index();api()});
+api();
+$('file').onchange=async e=>{const x=await e.target.files[0].text(),h=x.split(/\r?\n/)[0].split(',');if(Object.keys(R).every(k=>h.includes(k))){csv=x;index()}else alert('CSV needs the columns: scenario,'+Object.keys(R))};index();
+
+function residue(){const th=+$('th').value,l=$('left').value/100,n=+$('n').value,add=th*9.2*.7*l;
+$('tv').textContent=th;$('lv').textContent=$('left').value;$('nv').textContent=n;
+$('res').textContent=`About ${Math.round(add*n)} kg of plastic per hectare left after ${n} seasons.`;
+const cv=$('chart'),x=cv.getContext('2d');cv.width=cv.clientWidth;cv.height=260;const max=Math.max(1,add*n),bw=cv.width/n;
+for(let i=1;i<=n;i++){const h=add*i/max*220;x.fillStyle='#ff8f6b';x.fillRect((i-1)*bw+2,240-h,bw-4,h)}
+x.fillStyle='#eef6df';x.fillText(Math.round(max)+' kg/ha',4,12);x.fillText('seasons',4,256)}
+['th','left','n'].forEach(i=>$(i).oninput=residue);addEventListener('resize',residue);residue();
+
+function advise(){const low=$('water').value=='low',rem=$('rem').value=='y',straw=$('straw').value=='y';
+$('advice').textContent=straw?'Use straw or crop residue mulch: no plastic left in the soil.'+(low?' Lay it thick and monitor soil moisture.':''):rem?'Use a thicker reusable film and remove all of it after harvest.':'Use a certified biodegradable film, and check how it breaks down in your soil.'}
+['water','rem','straw'].forEach(i=>$(i).onchange=advise);advise();
+</script></body></html>
