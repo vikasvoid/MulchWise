@@ -1,5 +1,6 @@
 """Soil Health Index engine. Run:  python engine/shi.py"""
 from pathlib import Path
+from math import isfinite
 import pandas as pd
 
 # column: (group, rule, low, high)
@@ -22,7 +23,37 @@ def normalise(v, rule, a, b):
             s = 1 - s
     return max(0.0, min(1.0, s))
 
+def validate_soil_data(df):
+    if df.empty:
+        raise ValueError("Soil dataset is empty")
+
+    missing = [c for c in RULES if c not in df.columns]
+    if missing:
+        raise ValueError(f"Missing soil indicators: {', '.join(missing)}")
+
+    clean = df.copy()
+
+    for c in RULES:
+        values = pd.to_numeric(clean[c], errors="coerce")
+
+        if values.isna().any() or not values.map(isfinite).all():
+            raise ValueError(f"Invalid or missing measurement: {c}")
+
+        if (values < 0).any():
+            raise ValueError(f"Negative measurement: {c}")
+
+        clean[c] = values
+
+    if (clean["ph"] > 14).any():
+        raise ValueError("pH must be between 0 and 14")
+
+    if (clean["porosity"] > 100).any():
+        raise ValueError("Porosity must be between 0 and 100")
+
+    return clean
+
 def shi(df, weights):
+    df = validate_soil_data(df)
     total = sum(weights.values())
     score = 0
     for g, w in weights.items():
