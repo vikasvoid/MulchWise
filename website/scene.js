@@ -1,4 +1,4 @@
-(()=>{const cv=document.getElementById('scene'),gl=cv.getContext('webgl',{antialias:true});if(!gl)return;
+(()=>{const cv=document.getElementById('scene');if(!cv)return;const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const gl=cv.getContext('webgl',{antialias:true});if(!gl)return;
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},P=gl.createProgram();
 gl.attachShader(P,sh(gl.VERTEX_SHADER,`attribute vec3 p,n,c;uniform mat4 V,M;uniform float ps;varying vec3 N,C,W;void main(){vec4 w=M*vec4(p,1.);W=w.xyz;N=mat3(M)*n;C=c;gl_Position=V*w;gl_PointSize=ps/gl_Position.w;}`));
 gl.attachShader(P,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 N,C,W;uniform vec3 eye,tint;uniform float al,glow,pt;
@@ -42,17 +42,17 @@ function points(d,M,size){bind(d.vb);gl.uniformMatrix4fv(U.M,false,M);gl.uniform
 let mx=0,my=0,sp=0,t0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
 function frame(now){t0??=now;const t=(now-t0)/1000,dpr=Math.min(devicePixelRatio,1.75),W=innerWidth,H=innerHeight;if(cv.width!=W*dpr|0||cv.height!=H*dpr|0){cv.width=W*dpr;cv.height=H*dpr}
 gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.024,.078,.06,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true);
-sp+=(clamp(scrollY/Math.max(1,document.body.scrollHeight-H))-sp)*.07;const grow=Math.min(.42,t*.11)+clamp(sp*2.4)*.65,br=clamp((sp-.45)*3.5);
-const an=.5+sp*5+mx*.5,d=(W>800?16:27)-Math.sin(sp*Math.PI)*3,eye=[Math.sin(an)*d,5.5+Math.sin(sp*6)*1.8-my*2,Math.cos(an)*d];
+sp+=(clamp(scrollY/Math.max(1,document.body.scrollHeight-H))-sp)*.07;const grow=reduceMotion?1:Math.min(.42,t*.11)+clamp(sp*2.4)*.65,br=reduceMotion?0:clamp((sp-.45)*3.5);
+const an=reduceMotion?.5:.5+sp*5+mx*.5,d=(W>800?16:27)-(reduceMotion?0:Math.sin(sp*Math.PI)*3),eye=[Math.sin(an)*d,5.5+(reduceMotion?0:Math.sin(sp*6)*1.8-my*2),Math.cos(an)*d];
 const z=norm(sub(eye,[0,2.4-br,0])),x=norm(cross([0,1,0],z)),y=cross(z,x),f=2.6,as=W/H,off=W>800?.42:0,V=[];
 for(let i=0;i<4;i++){const r=i<3?[x[i],y[i],z[i],0]:[-dot(x,eye),-dot(y,eye),-dot(z,eye),1];V.push(r[0]*f/as-r[2]*off,r[1]*f,-r[2]*1.002-r[3]*.2,-r[2])}
 gl.uniformMatrix4fv(U.V,false,V);gl.uniform3fv(U.eye,eye);
 const I=model();draw(soil,I);draw(top,I);grass.forEach(M=>draw(blade,M));
 limbs.forEach(l=>{const k=Math.floor(clamp((grow-l.start)/l.dur)*40);if(k)draw(l.m,I,{n:k*l.m.per})});
-leaves.forEach((l,i)=>{const k=clamp((grow-l.start)*7);if(k)draw(leaf,model(l.at,add(l.r,[Math.sin(t*1.7+i)*.1,0,0]),k*l.s))});
+leaves.forEach((l,i)=>{const k=clamp((grow-l.start)*7);if(k)draw(leaf,model(l.at,reduceMotion?l.r:add(l.r,[Math.sin(t*1.7+i)*.1,0,0]),k*l.s))});
 ends.forEach((e,i)=>{const k=clamp((grow-.85-i*.008)*9);if(k)draw(ball,model(add(e,[0,-.2,0]),[0,0,0],k*.24),{glow:.15})});
 if(sp>.03)fall.forEach(([px,py,pz,v,o])=>{const h=((py-t*v)%9+9)%9;draw(leaf,model([px+Math.sin(t+o),h,pz],[t*v*2+o,t*.7,o],.32),{tint:[3,1.25,.4]})});
 bits.forEach(([a,r,dp,s])=>{if(br)draw(ball,model([Math.cos(a)*r*(r>4?1.02:1),.12-br*dp,Math.sin(a)*r*(r>4?1.02:1)],[a+t,dp,0],.075*s*br),{glow:.8,tint:[1.1,3,3]})});
 gl.depthMask(false);if(br<1)draw(film,I,{al:.34*(1-br),glow:.2});
 gl.blendFunc(gl.SRC_ALPHA,gl.ONE);points(rain,model([0,-((t*7)%11),0]),110*dpr);points(rain,model([0,11-((t*7)%11),0]),110*dpr);points(pollen,model([0,Math.sin(t*.5)*.3,0],[0,t*.04,0]),190*dpr);
-requestAnimationFrame(frame)}requestAnimationFrame(frame)})();
+if(!reduceMotion&&!document.hidden)rafId=requestAnimationFrame(frame)}let rafId=0;if(reduceMotion){frame(10000)}else{rafId=requestAnimationFrame(frame);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rafId)cancelAnimationFrame(rafId);rafId=0}else if(!rafId)rafId=requestAnimationFrame(frame)})}})();
