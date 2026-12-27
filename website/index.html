@@ -1,109 +1,429 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MulchWise: plastic mulch and soil health</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#10231c;--panel:#19342a;--ink:#eef6df;--leaf:#a6e05a;--water:#63c7e8;--film:#ff8f6b}
-*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--ink);font:17px/1.6 'Bricolage Grotesque',system-ui,sans-serif}
-header{position:relative;height:100vh;min-height:620px;overflow:hidden}
-#scene{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
-.hero{position:relative;padding:8vh 6vw;pointer-events:none}
-h1{font-size:clamp(46px,9vw,120px);line-height:.95;font-weight:800}
-h2{font-size:clamp(30px,5vw,52px);line-height:1.1;margin-bottom:20px}
-.team{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-.team span{background:var(--ink);color:var(--bg);padding:6px 16px;border-radius:30px;font-weight:800;animation:drop 1.1s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i)*.55s + .5s)}
-@keyframes drop{from{transform:translateY(-100vh) rotate(-25deg)}}
-nav{position:sticky;top:0;z-index:5;background:var(--panel);padding:12px 6vw;display:flex;gap:22px;overflow-x:auto;white-space:nowrap}
-a{color:var(--leaf);text-decoration:none}
-section{padding:70px 6vw;max-width:1100px;margin:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-.box{background:var(--panel);padding:22px;border-radius:18px}
-label{display:block;margin:10px 0 2px}input[type=range]{width:100%;accent-color:var(--leaf)}
-select,input[type=file]{font:inherit;color:inherit;background:var(--bg);padding:8px;border-radius:8px;max-width:100%}
-.bar{margin:12px 0}.bar i{display:block;height:16px;border-radius:9px;background:var(--leaf);transition:width .5s}
-canvas.chart{width:100%;height:260px}
-@media(prefers-reduced-motion:reduce){.team span{animation:none}}
-#scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1;cursor:auto}
-header{overflow:hidden}
-section{max-width:620px;margin:0 0 45vh 4vw;padding:34px;background:#0d211acc;backdrop-filter:blur(12px);border:1px solid #a6e05a44;border-radius:28px;box-shadow:0 30px 80px #0008}
-h1{text-shadow:0 0 40px #a6e05a88}nav{background:#0d211ad9}
-@media(max-width:800px){section{margin:0 3vw 45vh;padding:22px}}
-</style></head><body>
-<canvas id="scene" aria-label="3D field with growing plants. Scroll to grow the plant."></canvas><header>
-<div class="hero"><h1>MulchWise</h1><p>Software that shows what plastic mulching does to soil, and what to use instead.</p>
-<div class="team" id="team"></div></div></header>
-<nav><a href="#problem">Problem</a><a href="#role">Our software role</a><a href="#index">Soil Health Index</a><a href="#residue">Residue forecast</a><a href="#advisor">Advisor</a><a href="#stack">Tech and references</a></nav>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10231c">
+  <title>MulchWise | Soil Health Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#0b1712; --surface:#12251c; --surface-2:#193329;
+      --line:rgba(210,238,215,.12); --text:#edf5e9; --muted:#a3b6a7;
+      --green:#a6e05a; --green-dark:#294b30; --blue:#63c7e8;
+      --orange:#ff9b78; --red:#ff7777; --radius:18px;
+      font-family:"DM Sans",system-ui,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--bg);color:var(--text);line-height:1.55}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    a{color:inherit;text-decoration:none}
+    .scene-wrap{position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.48}
+    #scene{width:100%;height:100%;display:block}
+    .scene-shade{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(7,19,13,.94),rgba(7,19,13,.72) 58%,rgba(7,19,13,.86))}
+    .shell{width:min(1200px,calc(100% - 40px));margin:auto}
+    .topbar{position:sticky;top:0;z-index:20;background:rgba(10,24,17,.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+    .topbar-inner{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .brand{display:flex;align-items:center;gap:11px;font-family:Manrope,sans-serif;font-weight:800;font-size:20px;letter-spacing:-.7px}
+    .brand-mark{width:34px;height:34px;border-radius:11px;background:var(--green);color:#102016;display:grid;place-items:center;font-weight:900}
+    .brand small{display:block;font:500 10px "DM Sans",sans-serif;color:var(--muted);letter-spacing:1.5px}
+    nav{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+    nav a{padding:9px 12px;border-radius:10px;color:var(--muted);font-size:13px;white-space:nowrap}
+    nav a:hover{background:var(--surface-2);color:var(--text)}
+    .status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}
+    .dot{width:8px;height:8px;border-radius:50%;background:#e6b45d;display:inline-block}
+    .dot.online{background:var(--green)} .dot.offline{background:var(--orange)}
+    main{padding:42px 0 70px}
+    .hero{padding:44px 0 32px;max-width:780px}
+    .eyebrow{color:var(--green);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+    h1,h2,h3,p{margin-top:0}
+    h1,h2,h3{font-family:Manrope,sans-serif}
+    h1{font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-2.5px;margin:13px 0 17px}
+    h1 span{color:var(--green)}
+    .hero p{max-width:620px;color:#c1d0c3;font-size:17px}
+    .team{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+    .chip{border:1px solid var(--line);background:rgba(18,37,28,.8);padding:7px 11px;border-radius:999px;color:#d5e4d6;font-size:11px}
+    .section{margin-top:34px;scroll-margin-top:90px}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:16px}
+    .section-head h2{font-size:25px;letter-spacing:-.7px;margin:5px 0 0}
+    .section-head p{margin:0;color:var(--muted);font-size:13px}
+    .grid{display:grid;gap:15px}
+    .grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .card{background:linear-gradient(145deg,rgba(25,51,41,.96),rgba(15,34,25,.96));border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 16px 45px rgba(0,0,0,.16);min-width:0}
+    .metric-label{color:var(--muted);font-size:12px}
+    .metric-value{font:800 28px Manrope,sans-serif;margin:8px 0 3px;letter-spacing:-1px}
+    .metric-note{color:var(--muted);font-size:11px}
+    .metric-icon{float:right;width:34px;height:34px;border-radius:11px;background:rgba(166,224,90,.12);color:var(--green);display:grid;place-items:center}
+    .card h3{font-size:16px;margin:0 0 6px}
+    .muted{color:var(--muted)}
+    .small{font-size:12px}
+    .field{margin:14px 0}
+    label{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:7px;color:#dce9dc}
+    input[type=range]{width:100%;accent-color:var(--green)}
+    input[type=file],select{width:100%;background:#0d1d15;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px}
+    .btn{border:1px solid var(--line);background:var(--surface-2);color:var(--text);padding:10px 14px;border-radius:10px;font-weight:700;font-size:12px}
+    .btn.primary{background:var(--green);color:#132016;border-color:var(--green)}
+    .btn:hover{filter:brightness(1.08)}
+    .score-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+    .score-row:last-child{border-bottom:0}
+    .score-name{font-weight:700;font-size:13px}
+    .score-value{font:800 18px Manrope,sans-serif}
+    .track{height:8px;border-radius:99px;background:#263c30;overflow:hidden;margin-top:8px}
+    .track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#75bd4c,var(--green));width:0;transition:width .35s}
+    .tag{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(166,224,90,.12);color:var(--green)}
+    .tag.warn{background:rgba(255,155,120,.12);color:var(--orange)}
+    .notice{padding:11px 13px;border:1px solid var(--line);border-radius:11px;color:var(--muted);font-size:12px;margin-top:12px}
+    .notice.error{border-color:rgba(255,119,119,.45);color:#ffb2b2}
+    .chart-wrap{position:relative;width:100%;height:270px}
+    canvas.chart{width:100%;height:100%;display:block}
+    .chart-legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:11px;margin-top:10px}
+    .legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+    .result-list{display:grid;gap:9px;margin-top:12px}
+    .result-item{padding:12px;background:rgba(7,20,13,.42);border:1px solid var(--line);border-radius:11px;font-size:12px}
+    .result-item strong{color:var(--green)}
+    .loading{color:var(--blue);font-size:12px;min-height:18px}
+    .footer{padding:28px 0 10px;color:var(--muted);font-size:11px;border-top:1px solid var(--line);margin-top:48px}
+    .footer strong{color:var(--text)}
+    @media(max-width:900px){.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar-inner{flex-wrap:wrap;padding:12px 0}.status{margin-left:auto}}
+    @media(max-width:620px){.shell{width:min(100% - 26px,1200px)}main{padding-top:20px}.hero{padding:30px 0 18px}h1{letter-spacing:-1.5px}.grid-2,.grid-4{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column}.topbar-inner{gap:10px}nav{order:3;width:100%}.status{font-size:11px}.card{padding:17px}.chart-wrap{height:230px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="scene-wrap"><canvas id="scene" aria-label="Animated 3D field visualization"></canvas></div>
+  <div class="scene-shade"></div>
 
-<section id="problem"><h2>Higher yield today, plastic in the soil tomorrow</h2>
-<div class="grid"><div class="box">Plastic mulch saves water, blocks weeds and warms the soil.</div>
-<div class="box">The thin film is hard to remove fully. Leftover pieces break into microplastics and build up each season.</div>
-<div class="box">Farmers and planners have no simple data tool to compare mulch options by soil impact. MulchWise is that tool.</div></div></section>
+  <div class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark">M</span>
+        <span>MulchWise<small>SOIL HEALTH INTELLIGENCE</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#overview">Overview</a><a href="#soil">Soil index</a><a href="#sensitivity">Sensitivity</a><a href="#residue">Residue</a><a href="#advisor">Advisor</a>
+      </nav>
+      <div class="status"><span class="dot" id="apiDot"></span><span id="apiStatus">Checking backend…</span></div>
+    </div>
+  </div>
 
-<section id="role"><h2>What we do as software engineers</h2>
-<p>We do no soil lab work. Soil scientists measure; we turn their published measurements into a decision tool.</p><br>
-<div class="grid">
-<div class="box"><b>1. Build the dataset</b><br>Collect values from published studies into CSV, with the source of each.</div>
-<div class="box"><b>2. Code the model</b><br>Normalise the indicators and compute a weighted Soil Health Index.</div>
-<div class="box"><b>3. Simulate</b><br>Forecast plastic residue over years from film thickness and retrieval.</div>
-<div class="box"><b>4. Deliver and test</b><br>Web dashboard, recommendation rules and a weight sensitivity test.</div></div></section>
+  <main class="shell">
+    <header class="hero" id="overview">
+      <div class="eyebrow">Agricultural sustainability · Decision support</div>
+      <h1>Understand your soil.<br><span>Choose mulch wisely.</span></h1>
+      <p>Compare soil-health indicators, explore plastic-residue accumulation and review mulching options using a transparent, data-driven tool.</p>
+      <div class="team">
+        <span class="chip">Vikas · Backend</span><span class="chip">Ritesh · Frontend</span>
+        <span class="chip">Srujan · 3D scene</span><span class="chip">Shashidhar · Dataset</span>
+      </div>
+    </header>
 
-<section id="index"><h2>Soil Health Index</h2>
-<p><b>Demo values are illustrative, not measurements.</b> Load a CSV of cited values with the same columns to replace them.</p>
-<div class="grid"><div class="box">
-<label>Physical weight<input type="range" id="wp" min="1" max="100" value="34"></label>
-<label>Chemical weight<input type="range" id="wc" min="1" max="100" value="33"></label>
-<label>Biological weight<input type="range" id="wb" min="1" max="100" value="33"></label>
-<label>Load CSV<br><input type="file" id="file" accept=".csv"></label></div>
-<div class="box" id="bars"></div></div><p id="src"></p></section>
+    <section class="section" aria-label="Project status">
+      <div class="grid grid-4">
+        <article class="card"><span class="metric-icon">◎</span><div class="metric-label">Backend status</div><div class="metric-value" id="healthValue">Checking</div><div class="metric-note" id="healthNote">Connecting to local API</div></article>
+        <article class="card"><span class="metric-icon">▦</span><div class="metric-label">Soil scenarios</div><div class="metric-value" id="scenarioCount">—</div><div class="metric-note">Records returned by scoring source</div></article>
+        <article class="card"><span class="metric-icon">◌</span><div class="metric-label">Best current scenario</div><div class="metric-value" id="bestScenario" style="font-size:19px">—</div><div class="metric-note">Highest calculated SHI</div></article>
+        <article class="card"><span class="metric-icon">↗</span><div class="metric-label">Result source</div><div class="metric-value" id="sourceValue" style="font-size:20px">Offline</div><div class="metric-note" id="sourceNote">Local illustrative data</div></article>
+      </div>
+    </section>
 
-<section id="residue"><h2>Residue forecast</h2>
-<div class="grid"><div class="box">
-<label>Film thickness: <b id="tv"></b> µm<input type="range" id="th" min="8" max="50" value="25"></label>
-<label>Film left behind: <b id="lv"></b>%<input type="range" id="left" min="0" max="60" value="20"></label>
-<label>Seasons: <b id="nv"></b><input type="range" id="n" min="1" max="30" value="15"></label>
-<p id="res"></p></div><div class="box"><canvas class="chart" id="chart"></canvas></div></div>
-<p>Model: film per hectare = thickness × 0.92 g/cm³ × 70% field cover. Residue adds up each season; breakdown of LDPE is assumed negligible.</p></section>
+    <section class="section" id="soil">
+      <div class="section-head"><div><div class="eyebrow">01 · Soil condition</div><h2>Soil Health Index</h2></div><p>Compare scenarios and adjust category weights.</p></div>
+      <div class="grid grid-2">
+        <article class="card">
+          <h3>Category weights</h3><p class="muted small">Adjust the relative importance of each soil-health category. The backend normalizes the weights.</p>
+          <div class="field"><label for="wp">Physical <strong id="wpv">34%</strong></label><input id="wp" type="range" min="0" max="100" value="34"></div>
+          <div class="field"><label for="wc">Chemical <strong id="wcv">33%</strong></label><input id="wc" type="range" min="0" max="100" value="33"></div>
+          <div class="field"><label for="wb">Biological <strong id="wbv">33%</strong></label><input id="wb" type="range" min="0" max="100" value="33"></div>
+          <div class="notice" id="weightTotal">Total weight: 100</div>
+          <div class="field"><label for="file">Load soil CSV</label><input id="file" type="file" accept=".csv,text/csv"></div>
+          <div class="small muted">CSV should contain scenario, bulk_density, porosity, organic_carbon, ph, microbial_biomass and earthworms.</div>
+          <div class="notice">Dataset values are illustrative placeholders until replaced with values extracted from cited studies.</div>
+        </article>
+        <article class="card">
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h3>Scenario comparison</h3><span class="tag" id="scoreSource">Offline demo</span></div>
+          <div id="scoreList" class="result-list"><div class="loading">Calculating local demo scores…</div></div>
+          <div id="scoreMessage" class="notice" aria-live="polite">Offline demo results are not measured soil data.</div>
+        </article>
+      </div>
+    </section>
 
-<section id="advisor"><h2>Mulch advisor</h2><div class="box">
-<label>Water supply <select id="water"><option value="ok">Adequate</option><option value="low">Scarce</option></select></label>
-<label>Can you remove film after harvest? <select id="rem"><option value="y">Yes</option><option value="n">No</option></select></label>
-<label>Crop residue available? <select id="straw"><option value="y">Yes</option><option value="n">No</option></select></label>
-<h3 id="advice" style="color:var(--leaf);margin-top:16px"></h3></div></section>
+    <section class="section" id="sensitivity">
+      <div class="section-head"><div><div class="eyebrow">02 · Model robustness</div><h2>Weight sensitivity analysis</h2></div><button class="btn" id="refreshSensitivity">Refresh analysis</button></div>
+      <article class="card">
+        <h3>How stable are the scenario rankings?</h3>
+        <p class="muted small">This section displays the report returned by the project's sensitivity-analysis API. It does not invent or recalculate the backend report.</p>
+        <div id="sensitivityState" class="loading">Waiting for backend response…</div>
+        <div id="sensitivityResults" class="result-list"></div>
+      </article>
+    </section>
 
-<section id="stack"><h2>Tech used</h2><p>HTML, CSS, JavaScript, our own WebGL 3D renderer with custom shaders, Python with pandas, a REST API, SQLite, unit tests.</p><p><b>Flow:</b> CSV, then SQLite, then scoring engine, then API, then dashboard.</p><br>
-<h2>References</h2><p>Steinmetz et al. (2016), Sci. Total Environ. 550.<br>Liu, He and Yan (2014), Environ. Res. Lett. 9.<br>Huang et al. (2020), Environ. Pollution 260.<br>FAO (2021), Assessment of agricultural plastics and their sustainability.</p><br><p>Guide: Dr. Arunakumari B N, Dept. of CSE, BMSIT&amp;M</p></section>
+    <section class="section" id="residue">
+      <div class="section-head"><div><div class="eyebrow">03 · Plastic accumulation</div><h2>Residue forecast</h2></div><span class="tag warn">Model estimate</span></div>
+      <div class="grid grid-2">
+        <article class="card">
+          <h3>Forecast assumptions</h3>
+          <div class="field"><label for="thickness">Film thickness <strong><span id="tv">25</span> µm</strong></label><input id="thickness" type="range" min="8" max="50" value="25"></div>
+          <div class="field"><label for="leftBehind">Film left behind <strong><span id="lv">20</span>%</strong></label><input id="leftBehind" type="range" min="0" max="60" value="20"></div>
+          <div class="field"><label for="seasons">Number of seasons <strong id="nv">15</strong></label><input id="seasons" type="range" min="1" max="30" value="15"></div>
+          <div class="notice">Assumption: 9.2 kg/ha per µm at full cover, multiplied by 70% field cover, fraction left behind and number of seasons. Negligible LDPE breakdown is assumed.</div>
+          <div class="metric-value" id="residueTotal">— kg/ha</div><div class="metric-note">Estimated cumulative residue after selected seasons</div>
+        </article>
+        <article class="card">
+          <h3>Accumulation by season</h3>
+          <div class="chart-wrap"><canvas class="chart" id="residueChart" role="img" aria-label="Plastic residue accumulation by season"></canvas></div>
+          <div class="chart-legend"><span><i class="legend-dot" style="background:#ff9b78"></i>Cumulative residue (kg/ha)</span></div>
+        </article>
+      </div>
+    </section>
 
-<script src="scene.js"></script><script>
-const $=id=>document.getElementById(id);
-['Srujan V Gowda · 1TD24CS290','Vikas R · 1TD24CS336','Shetty Ritesh Santhosh · 1BY24CS266','Shashidhar · 1TD24CS262'].forEach((t,i)=>$('team').insertAdjacentHTML('beforeend',`<span style="--i:${i}">${t.replace(' ·',',')}</span>`));
+    <section class="section" id="advisor">
+      <div class="section-head"><div><div class="eyebrow">04 · Practical decision support</div><h2>Mulch advisor</h2></div><p>Rule-based guidance, not an AI prediction.</p></div>
+      <div class="grid grid-2">
+        <article class="card">
+          <div class="field"><label for="water">Water availability</label><select id="water"><option value="ok">Adequate</option><option value="low">Scarce</option></select></div>
+          <div class="field"><label for="removal">Can the plastic film be removed after harvest?</label><select id="removal"><option value="yes">Yes</option><option value="no">No</option></select></div>
+          <div class="field"><label for="straw">Is crop residue / straw available?</label><select id="straw"><option value="yes">Yes</option><option value="no">No</option></select></div>
+        </article>
+        <article class="card">
+          <span class="tag">Rule-based recommendation</span>
+          <h3 style="margin-top:14px">Suggested practice</h3>
+          <div id="advice" style="font:700 19px Manrope,sans-serif;color:var(--green);margin:12px 0">Select your conditions to see guidance.</div>
+          <p id="adviceReason" class="muted small"></p>
+        </article>
+      </div>
+    </section>
 
-// Soil Health Index (same rules as engine/shi.py)
-const R={bulk_density:['p','less',1.1,1.7],porosity:['p','more',35,60],organic_carbon:['c','more',.2,1],ph:['c','opt',6.75,1.75],microbial_biomass:['b','more',100,450],earthworms:['b','more',0,18]};
-let csv=`scenario,bulk_density,porosity,organic_carbon,ph,microbial_biomass,earthworms
+    <section class="section" id="method">
+      <div class="section-head"><div><div class="eyebrow">05 · Method and limitations</div><h2>How MulchWise works</h2></div></div>
+      <div class="grid grid-2">
+        <article class="card"><h3>Software workflow</h3><p class="muted small">Published-study data → CSV dataset → SQLite storage → Python Soil Health Index engine → REST API → web dashboard.</p><p class="muted small">The index is a weighted, normalized indicator model. The advisor is rule-based. This project does not perform laboratory soil testing and does not use an AI model.</p></article>
+        <article class="card"><h3>Data limitations</h3><p class="muted small">The current example values and normalization limits are illustrative assumptions. Replace dataset placeholders with measurements from cited papers, include source details, and keep the embedded offline dataset consistent with the CSV before reporting scientific conclusions.</p><p class="muted small">The 70% field-cover assumption is used in the residue estimate.</p></article>
+      </div>
+    </section>
+
+    <footer class="footer"><strong>MulchWise</strong> · Impact of Plastic Mulching on Soil Health<br>Academic decision-support software. Results depend on dataset quality and stated model assumptions.</footer>
+  </main>
+
+  <script src="scene.js"></script>
+  <script>
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const RULES = {
+      bulk_density:["phys","less",1.1,1.7],
+      porosity:["phys","more",35,60],
+      organic_carbon:["chem","more",0.2,1.0],
+      ph:["chem","optimum",6.75,1.75],
+      microbial_biomass:["bio","more",100,450],
+      earthworms:["bio","more",0,18]
+    };
+    const DEFAULT_CSV = `scenario,bulk_density,porosity,organic_carbon,ph,microbial_biomass,earthworms
 No mulch,1.38,47,0.60,6.9,250,9
 LDPE film,1.45,43,0.52,6.3,230,5
 Biodegradable film,1.37,48,0.62,6.7,280,8
 Straw mulch,1.29,52,0.78,6.8,340,14`;
-const norm=(v,[,r,a,b])=>Math.max(0,Math.min(1,r=='opt'?1-Math.abs(v-a)/b:r=='less'?(b-v)/(b-a):(v-a)/(b-a)));
-function index(){const [head,...rows]=csv.trim().split(/\r?\n/).map(l=>l.split(','));const w={p:+$('wp').value,c:+$('wc').value,b:+$('wb').value};
-const out=rows.map(r=>{let s=0;for(const q in w){const ks=Object.keys(R).filter(k=>R[k][0]==q);s+=w[q]*ks.reduce((a,k)=>a+norm(+r[head.indexOf(k)],R[k]),0)/ks.length}return[r[0],100*s/(w.p+w.c+w.b)]}).sort((a,b)=>b[1]-a[1]);
-$('bars').replaceChildren(...out.map(([n,s])=>{const d=document.createElement('div');d.className='bar';d.textContent=`${n}: ${s.toFixed(1)} (${s<40?'Poor':s<70?'Moderate':'Good'})`;const i=document.createElement('i');i.style.width=s+'%';d.append(i);return d}))}
-// use the API when served by engine/server.py, else keep the in-browser result
-async function api(){if(!location.protocol.startsWith('http')||$('file').value)return;try{const r=await fetch(`/api/scores?phys=${$('wp').value}&chem=${$('wc').value}&bio=${$('wb').value}`);if(!r.ok)return;const d=await r.json();
-$('bars').querySelectorAll('.bar').forEach((b,i)=>{b.firstChild.textContent=`${d[i].scenario}: ${d[i].shi.toFixed(1)} (${d[i].shi<40?'Poor':d[i].shi<70?'Moderate':'Good'})`;b.lastChild.style.width=d[i].shi+'%'});$('src').textContent='Scores served by the Python API from SQLite.'}catch(e){}}
-['wp','wc','wb'].forEach(i=>$(i).oninput=()=>{index();api()});
-api();
-$('file').onchange=async e=>{const x=await e.target.files[0].text(),h=x.split(/\r?\n/)[0].split(',');if(Object.keys(R).every(k=>h.includes(k))){csv=x;index()}else alert('CSV needs the columns: scenario,'+Object.keys(R))};index();
+    let csvText = DEFAULT_CSV;
+    let backendAvailable = false;
+    let currentScores = [];
 
-function residue(){const th=+$('th').value,l=$('left').value/100,n=+$('n').value,add=th*9.2*.7*l;
-$('tv').textContent=th;$('lv').textContent=$('left').value;$('nv').textContent=n;
-$('res').textContent=`About ${Math.round(add*n)} kg of plastic per hectare left after ${n} seasons.`;
-const cv=$('chart'),x=cv.getContext('2d');cv.width=cv.clientWidth;cv.height=260;const max=Math.max(1,add*n),bw=cv.width/n;
-for(let i=1;i<=n;i++){const h=add*i/max*220;x.fillStyle='#ff8f6b';x.fillRect((i-1)*bw+2,240-h,bw-4,h)}
-x.fillStyle='#eef6df';x.fillText(Math.round(max)+' kg/ha',4,12);x.fillText('seasons',4,256)}
-['th','left','n'].forEach(i=>$(i).oninput=residue);addEventListener('resize',residue);residue();
-
-function advise(){const low=$('water').value=='low',rem=$('rem').value=='y',straw=$('straw').value=='y';
-$('advice').textContent=straw?'Use straw or crop residue mulch: no plastic left in the soil.'+(low?' Lay it thick and monitor soil moisture.':''):rem?'Use a thicker reusable film and remove all of it after harvest.':'Use a certified biodegradable film, and check how it breaks down in your soil.'}
-['water','rem','straw'].forEach(i=>$(i).onchange=advise);advise();
-</script></body></html>
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      if (lines.length < 2) throw new Error("CSV must contain a header and at least one data row.");
+      const headers = lines[0].split(",").map(v => v.trim());
+      const required = ["scenario", ...Object.keys(RULES)];
+      const missing = required.filter(v => !headers.includes(v));
+      if (missing.length) throw new Error("Missing CSV columns: " + missing.join(", "));
+      const rows = lines.slice(1).filter(line => line.trim()).map(line => {
+        const cells = line.split(",");
+        const row = {};
+        headers.forEach((h,i) => row[h] = (cells[i] ?? "").trim());
+        if (!row.scenario) throw new Error("Every row needs a scenario name.");
+        for (const key of Object.keys(RULES)) {
+          const value = Number(row[key]);
+          if (!Number.isFinite(value) || value < 0) throw new Error("Invalid non-negative number in " + key + " for " + row.scenario);
+          row[key] = value;
+        }
+        if (row.ph > 14) throw new Error("pH must be between 0 and 14.");
+        if (row.porosity > 100) throw new Error("Porosity must be between 0 and 100.");
+        return row;
+      });
+      const names = rows.map(r => r.scenario.toLowerCase());
+      if (new Set(names).size !== names.length) throw new Error("Scenario names must be unique.");
+      return rows;
+    }
+    function normalise(value, rule, a, b) {
+      let score;
+      if (rule === "optimum") score = 1 - Math.abs(value-a)/b;
+      else {
+        score = (value-a)/(b-a);
+        if (rule === "less") score = 1-score;
+      }
+      return Math.max(0,Math.min(1,score));
+    }
+    function localScores(weights) {
+      const rows = parseCSV(csvText);
+      const total = weights.phys + weights.chem + weights.bio;
+      if (!(total > 0)) throw new Error("At least one category weight must be greater than zero.");
+      return rows.map(row => {
+        let score = 0;
+        for (const group of ["phys","chem","bio"]) {
+          const keys = Object.keys(RULES).filter(k => RULES[k][0] === group);
+          const groupScore = keys.reduce((sum,key) => sum + normalise(row[key],...RULES[key].slice(1)),0)/keys.length;
+          score += groupScore * weights[group]/total;
+        }
+        return {scenario:row.scenario,shi:Number((score*100).toFixed(1))};
+      }).sort((a,b) => b.shi-a.shi);
+    }
+    function getWeights() {
+      return {phys:Number($("wp").value),chem:Number($("wc").value),bio:Number($("wb").value)};
+    }
+    function renderScores(scores, source) {
+      currentScores = scores;
+      $("scoreList").replaceChildren();
+      if (!scores.length) {
+        $("scoreList").textContent = "No score records were returned.";
+        return;
+      }
+      scores.forEach(item => {
+        const value = Number(item.shi);
+        if (!Number.isFinite(value)) return;
+        const row = document.createElement("div");
+        row.className = "score-row";
+        const left = document.createElement("div");
+        const name = document.createElement("div"); name.className="score-name"; name.textContent=item.scenario;
+        const track = document.createElement("div"); track.className="track";
+        const fill = document.createElement("span"); fill.style.width=Math.max(0,Math.min(100,value))+"%"; track.append(fill);
+        left.append(name,track);
+        const right = document.createElement("div"); right.className="score-value"; right.textContent=value.toFixed(1);
+        row.append(left,right); $("scoreList").append(row);
+      });
+      $("scoreSource").textContent = source;
+      $("scoreMessage").textContent = source === "Backend"
+        ? "Backend results returned by Python and SQLite."
+        : "Offline demo results calculated in this browser. These illustrative values are not measured soil data.";
+      $("scenarioCount").textContent = String(scores.length);
+      $("bestScenario").textContent = scores[0]?.scenario ?? "—";
+      $("sourceValue").textContent = source;
+      $("sourceNote").textContent = source === "Backend" ? "Python API + SQLite" : "Illustrative browser dataset";
+    }
+    async function fetchJSON(url) {
+      const response = await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"});
+      let data;
+      try { data = await response.json(); } catch { throw new Error("Server returned an unreadable response."); }
+      if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+      return data;
+    }
+    async function updateScores() {
+      const weights=getWeights();
+      $("wpv").textContent=weights.phys+"%"; $("wcv").textContent=weights.chem+"%"; $("wbv").textContent=weights.bio+"%";
+      $("weightTotal").textContent="Total weight: "+(weights.phys+weights.chem+weights.bio);
+      try {
+        if (backendAvailable && !$("file").files.length) {
+          const query=new URLSearchParams({phys:weights.phys,chem:weights.chem,bio:weights.bio});
+          const data=await fetchJSON("/api/scores?"+query.toString());
+          if (!Array.isArray(data)) throw new Error("Unexpected scores response format.");
+          renderScores(data,"Backend");
+        } else {
+          renderScores(localScores(weights),"Offline demo");
+        }
+      } catch(error) {
+        try { renderScores(localScores(weights),"Offline demo"); $("scoreMessage").textContent="Backend unavailable or returned an error. Showing offline demo results. "+error.message; }
+        catch(localError) { $("scoreList").textContent=localError.message; $("scoreMessage").className="notice error"; }
+      }
+    }
+    async function checkHealth() {
+      try {
+        const data=await fetchJSON("/api/health");
+        backendAvailable=data.status==="ok";
+        $("apiDot").className="dot "+(backendAvailable?"online":"offline");
+        $("apiStatus").textContent=backendAvailable?"Backend connected":"Backend unavailable";
+        $("healthValue").textContent=backendAvailable?"Online":"Unavailable";
+        $("healthNote").textContent=Number.isFinite(Number(data.soil_records))?data.soil_records+" soil records in database":"Health endpoint responded";
+      } catch {
+        backendAvailable=false;
+        $("apiDot").className="dot offline"; $("apiStatus").textContent="Offline demo mode";
+        $("healthValue").textContent="Offline"; $("healthNote").textContent="Could not reach local API";
+      }
+      await updateScores();
+      await loadSensitivity();
+    }
+    function renderUnknown(value) {
+      if (value === null || value === undefined) return "—";
+      if (typeof value === "object") return JSON.stringify(value);
+      return String(value);
+    }
+    async function loadSensitivity() {
+      $("sensitivityState").textContent="Loading sensitivity report…";
+      $("sensitivityResults").replaceChildren();
+      if (!backendAvailable) {
+        $("sensitivityState").textContent="Sensitivity report requires the running backend. Start engine/server.py to load the actual analysis.";
+        return;
+      }
+      try {
+        const data=await fetchJSON("/api/sensitivity");
+        $("sensitivityState").textContent=`Analysis returned ${renderUnknown(data.weight_combinations)} weight combinations.`;
+        const results=Array.isArray(data.results)?data.results:[];
+        if (!results.length) {
+          $("sensitivityResults").textContent="The API returned no result rows.";
+          return;
+        }
+        results.forEach((item,index)=>{
+          const box=document.createElement("div"); box.className="result-item";
+          if (item && typeof item==="object") {
+            const title=document.createElement("strong"); title.textContent="Result "+(index+1);
+            const detail=document.createElement("div"); detail.style.marginTop="5px";
+            detail.textContent=Object.entries(item).map(([k,v])=>k.replaceAll("_"," ")+": "+renderUnknown(v)).join(" · ");
+            box.append(title,detail);
+          } else box.textContent=renderUnknown(item);
+          $("sensitivityResults").append(box);
+        });
+      } catch(error) {
+        $("sensitivityState").textContent="Could not load sensitivity analysis: "+error.message;
+      }
+    }
+    function drawResidue() {
+      const thickness=Number($("thickness").value),left=Number($("leftBehind").value)/100,seasons=Number($("seasons").value);
+      const perSeason=thickness*9.2*0.7*left,total=perSeason*seasons;
+      $("tv").textContent=thickness; $("lv").textContent=$("leftBehind").value; $("nv").textContent=seasons;
+      $("residueTotal").textContent=total.toFixed(1)+" kg/ha";
+      const canvas=$("residueChart"),rect=canvas.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);
+      canvas.width=Math.max(1,Math.floor(rect.width*dpr)); canvas.height=Math.max(1,Math.floor(rect.height*dpr));
+      const ctx=canvas.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0);
+      const w=rect.width,h=rect.height,pad={l:42,r:12,t:15,b:30},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+      ctx.clearRect(0,0,w,h); ctx.font="11px DM Sans"; ctx.fillStyle="#a3b6a7"; ctx.strokeStyle="rgba(210,238,215,.14)";
+      for(let i=0;i<=4;i++){const y=pad.t+ch*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText((total*(1-i/4)).toFixed(0),4,y+4);}
+      const bw=cw/seasons;
+      for(let i=1;i<=seasons;i++){
+        const val=perSeason*i,barH=total>0?val/Math.max(total,0.0001)*ch:0;
+        ctx.fillStyle="#ff9b78";const x=pad.l+(i-1)*bw+bw*.16;
+        ctx.fillRect(x,pad.t+ch-barH,Math.max(1,bw*.68),barH);
+      }
+      ctx.fillStyle="#a3b6a7";ctx.textAlign="center";ctx.fillText("Season",pad.l+cw/2,h-5);ctx.textAlign="left";
+    }
+    function advise() {
+      const low=$("water").value==="low",remove=$("removal").value==="yes",straw=$("straw").value==="yes";
+      let title,reason;
+      if(straw){title="Use straw or available crop-residue mulch.";reason="This avoids leaving plastic film in the soil. If water is scarce, apply an appropriate layer and monitor soil moisture.";}
+      else if(remove){title="Use a reusable film only with careful recovery.";reason="Plan collection after harvest and inspect the field for fragments. Removal reduces, but does not guarantee elimination of, plastic residue.";}
+      else{title="Consider a certified biodegradable mulch, after checking suitability.";reason="You indicated that film cannot be removed. Verify the product's certification and local soil and climate suitability before use.";}
+      $("advice").textContent=title; $("adviceReason").textContent=reason+(low?" Water is scarce, so moisture conservation should be considered.":"");
+    }
+    ["wp","wc","wb"].forEach(id=>$(id).addEventListener("input",updateScores));
+    ["thickness","leftBehind","seasons"].forEach(id=>$(id).addEventListener("input",drawResidue));
+    ["water","removal","straw"].forEach(id=>$(id).addEventListener("change",advise));
+    $("file").addEventListener("change",async event=>{
+      const file=event.target.files[0]; if(!file)return;
+      try { const text=await file.text(); parseCSV(text); csvText=text; backendAvailable=false; $("scoreMessage").textContent="Uploaded CSV selected. Scores will be calculated locally in this browser."; await updateScores(); }
+      catch(error) { event.target.value=""; $("scoreMessage").className="notice error"; $("scoreMessage").textContent="CSV not loaded: "+error.message; }
+    });
+    $("refreshSensitivity").addEventListener("click",loadSensitivity);
+    window.addEventListener("resize",drawResidue);
+    advise(); drawResidue(); checkHealth();
+  </script>
+</body>
+</html>
