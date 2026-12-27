@@ -1,5 +1,5 @@
 scenario,bulk_density,porosity,organic_carbon,ph,microbial_biomass,earthworms
-No mulch,1.38,47,0.60,6.9,250,9
-LDPE film,1.45,43,0.52,6.3,230,5
-Biodegradable film,1.37,48,0.62,6.7,280,8
+No mulch,1.43,47.50,0.60,6.9,250,9
+LDPE film,1.38,50.42,0.52,6.3,230,5
+Biodegradable film,1.39,49.45,0.62,6.7,280,8
 Straw mulch,1.29,52,0.78,6.8,340,14
