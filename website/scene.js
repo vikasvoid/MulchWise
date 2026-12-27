@@ -654,6 +654,12 @@ function points(d,M,size) {
 // Animation performance management
 
 let mx=0;
+let cameraYaw = 0;
+let cameraPitch = 0;
+let cameraZoom = 1;
+let dragging = false;
+let pointerX = 0;
+let pointerY = 0;
 let my=0;
 let sp=0;
 let elapsed=0;
@@ -808,17 +814,14 @@ function frame(now) {
 
     const br=clamp((sp-.45)*3.5);
 
-    const an=.5+sp*5+mx*.5;
-
+const an=.5+sp*5+mx*.5+cameraYaw;
     const d=
-        (W>800?16:27)-Math.sin(sp*Math.PI)*3;
-
+((W>800?16:27)-Math.sin(sp*Math.PI)*3)/cameraZoom;
     const eye=[
-        Math.sin(an)*d,
-        5.5+Math.sin(sp*6)*1.8-my*2,
-        Math.cos(an)*d
-    ];
-
+    Math.sin(an)*d,
+    5.5+Math.sin(sp*6)*1.8-my*2+cameraPitch*8,
+    Math.cos(an)*d
+];
     const z=norm(sub(eye,[0,2.4-br,0]));
     const x=norm(cross([0,1,0],z));
     const y=cross(z,x);
@@ -1018,7 +1021,45 @@ function frame(now) {
         schedule();
     }
 }
+// Interactive camera controls
+cv.style.touchAction = 'none';
 
+cv.addEventListener('pointerdown', e => {
+    dragging = true;
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+    cv.setPointerCapture(e.pointerId);
+});
+
+cv.addEventListener('pointermove', e => {
+    if (!dragging) return;
+
+    cameraYaw += (e.clientX - pointerX) * 0.008;
+    cameraPitch += (e.clientY - pointerY) * 0.008;
+
+    cameraPitch = Math.max(-0.7, Math.min(0.7, cameraPitch));
+
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+});
+
+cv.addEventListener('pointerup', () => dragging = false);
+cv.addEventListener('pointercancel', () => dragging = false);
+
+cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    cameraZoom = Math.max(0.65, Math.min(2.5,
+        cameraZoom - e.deltaY * 0.001
+    ));
+}, { passive: false });
+
+window.addEventListener('keydown', e => {
+    if (e.key.toLowerCase() === 'r') {
+        cameraYaw = 0;
+        cameraPitch = 0;
+        cameraZoom = 1;
+    }
+});
 schedule();
 
 } catch(error) {
